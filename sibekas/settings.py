@@ -79,6 +79,21 @@ ROOT_URLCONF = "sibekas.urls"
 
 LOGIN_URL = "profile:login"
 
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+
+EMAIL_HOST = os.getenv("MAIL_HOST", "smtp.gmail.com")
+EMAIL_PORT = int(os.getenv("MAIL_PORT", "465"))
+
+EMAIL_USE_TLS = False
+EMAIL_USE_SSL = True
+
+EMAIL_HOST_USER = os.getenv("MAIL_USERNAME", "")
+EMAIL_HOST_PASSWORD = os.getenv("MAIL_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.getenv("MAIL_FROM_EMAIL") or EMAIL_HOST_USER
+
+EMAIL_TIMEOUT = 15
+PASSWORD_RESET_TIMEOUT = 3600
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -120,6 +135,8 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 WHITENOISE_USE_FINDERS = True
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
@@ -130,12 +147,11 @@ STORAGES = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# RajaOngkir uses subdistrict IDs from its direct destination search.
-# All parcels leave the configured SiBekas campus collection point.
-RAJAONGKIR_API_KEY = os.getenv("RAJAONGKIR_API_KEY", "")
-RAJAONGKIR_ORIGIN_ID = os.getenv("RAJAONGKIR_ORIGIN_ID", "")
-RAJAONGKIR_COURIERS = os.getenv("RAJAONGKIR_COURIERS", "jne:jnt:sicepat")
 ORDER_ENABLE_DEMO_PAYMENT = env_bool("ORDER_ENABLE_DEMO_PAYMENT", default=DEBUG)
+SEED_INITIAL_PRODUCTS = env_bool("DJANGO_SEED_INITIAL_PRODUCTS", default=False)
+ORDER_STAFF_USERNAME = os.getenv("ORDER_STAFF_USERNAME", "").strip()
+ORDER_STAFF_EMAIL = os.getenv("ORDER_STAFF_EMAIL", "").strip()
+ORDER_STAFF_PASSWORD = os.getenv("ORDER_STAFF_PASSWORD", "")
 
 # Secure defaults are enabled automatically outside local development.
 if not DEBUG:
