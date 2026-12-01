@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from cart.api_views import MyCartAPI
 from order.api_views import MyOrderDetailAPI, MyOrderListAPI
 from product.api_views import CategoryListAPI, ProductDetailAPI, ProductListAPI
-from profiles.api_views import FavoriteListAPI, LoginAPI, LogoutAPI, MyProfileAPI
+from profiles.api_views import FavoriteListAPI, LoginAPI, LogoutAPI, MyProfileAPI, RegisterAPIView
 from review.api_views import ReviewListAPI
 
 app_name = "api"
@@ -24,6 +24,7 @@ def api_root(request):
 urlpatterns = [
     path("", api_root, name="root"),
     path("auth/login/", LoginAPI.as_view(), name="login"),
+    path("auth/register/", RegisterAPIView.as_view(), name="api-register"),
     path("auth/logout/", LogoutAPI.as_view(), name="logout"),
     path("products/", ProductListAPI.as_view(), name="product-list"),
     path("products/<int:pk>/", ProductDetailAPI.as_view(), name="product-detail"),

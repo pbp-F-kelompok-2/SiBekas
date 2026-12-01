@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .forms import ProfileForm
+from .forms import ProfileForm, RegisterForm
 from .models import Profile
 
 
@@ -22,3 +22,22 @@ class ProfileSerializer(serializers.ModelSerializer):
         if not form.is_valid():
             raise serializers.ValidationError(dict(form.errors))
         return {key: form.cleaned_data[key] for key in attrs}
+
+class RegisterSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    email = serializers.CharField()
+    password1 = serializers.CharField(write_only=True)
+    password2 = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        # Pakai ulang aturan website (domain UI, email unik, validasi password).
+        form = RegisterForm(attrs)
+        if not form.is_valid():
+            raise serializers.ValidationError(dict(form.errors))
+        self._form = form
+        return attrs
+
+    def create(self, validated_data):
+        user = self._form.save()
+        Profile.objects.get_or_create(user=user)
+        return user

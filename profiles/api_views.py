@@ -4,11 +4,13 @@ from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
 
 from product.models import Product
 from product.serializers import ProductSerializer
 from .models import Profile
 from .serializers import ProfileSerializer
+from .forms import RegisterForm, ProfileForm
 
 
 class LoginSerializer(serializers.Serializer):
@@ -55,3 +57,19 @@ class FavoriteListAPI(generics.ListAPIView):
         return Product.objects.filter(favorited_by__user=self.request.user).select_related(
             "seller", "category"
         ).prefetch_related("images").order_by("-favorited_by__created_at", "-pk")
+
+
+class RegisterAPIView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    # Kalau login memakai throttle, pasang yang sama di sini.
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        token, _ = Token.objects.get_or_create(user=user)
+        return Response(
+            {"token": token.key, "profile": ProfileSerializer(user.profile).data},
+            status=status.HTTP_201_CREATED,
+        )
