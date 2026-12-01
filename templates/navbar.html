@@ -16,8 +16,13 @@
 
             {% if user.is_authenticated %}
                 <a href="{% url 'order:index' %}"
-                    class="{% if request.resolver_match.namespace == 'order' %}active{% endif %}">
+                    class="{% if request.resolver_match.namespace == 'order' and request.resolver_match.url_name == 'index' %}active{% endif %}">
                     Pesanan
+                </a>
+
+                <a href="{% url 'order:seller_dashboard' %}"
+                    class="{% if request.resolver_match.namespace == 'order' and request.resolver_match.url_name == 'seller_dashboard' %}active{% endif %}">
+                    Toko Saya
                 </a>
 
                 <a href="{% url 'review:index' %}"
@@ -38,11 +43,16 @@
         </form>
 
         <div class="sb-nav-actions">
-            <!-- Dark Mode Toggle -->
-            <button type="button" class="sb-cart-button" onclick="toggleTheme()" aria-label="Ganti mode gelap/terang" title="Ganti mode gelap/terang" style="background: none; border: none; cursor: pointer;">
-                <i data-lucide="moon"></i>
+            <button
+                class="sb-theme-toggle"
+                type="button"
+                id="theme-toggle"
+                aria-label="Aktifkan dark mode"
+                aria-pressed="false"
+            >
+                <i data-lucide="moon" aria-hidden="true"></i>
+                <span class="sb-theme-label">Tema gelap</span>
             </button>
-
             {% if user.is_authenticated %}
                 <a class="sb-cart-button" href="{% url 'cart:index' %}"
                     aria-label="Keranjang, {{ cart_count }} barang">
@@ -57,10 +67,12 @@
                     <span class="sb-profile-name">{{ user.username }}</span>
                 </a>
 
-                <a class="sb-logout-button sb-desktop-logout"
-                    href="{% url 'profile:logout' %}">
-                    Keluar
-                </a>
+                <form method="POST" action="{% url 'profile:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="sb-logout-button sb-desktop-logout">
+                        Keluar
+                    </button>
+                </form>
             {% else %}
                 <a class="sb-cart-button" href="{% url 'profile:login' %}"
                     aria-label="Masuk untuk membuka keranjang">
@@ -81,7 +93,7 @@
         </div>
     </nav>
 
-    <div class="sb-mobile-menu" id="nav-menu">
+        <div class="sb-mobile-menu dark:bg-[var(--color-background)] dark:border-[var(--color-border)]" id="nav-menu">
         <div class="container">
             <a href="{% url 'product:index' %}">Katalog</a>
 
@@ -89,22 +101,26 @@
                 Pesanan
             </a>
 
+            {% if user.is_authenticated %}
+                <a href="{% url 'order:seller_dashboard' %}">
+                    Toko Saya (Dashboard Penjual)
+                </a>
+            {% endif %}
+
             <a href="{% if user.is_authenticated %}{% url 'review:index' %}{% else %}{% url 'profile:login' %}{% endif %}">
                 Ulasan
             </a>
 
-            <button type="button" onclick="toggleTheme()" style="display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.75rem 1rem; background: none; border: none; text-align: left; font-size: 1rem; color: inherit; cursor: pointer;">
-                <i data-lucide="moon"></i>
-                <span>Ganti Mode Gelap / Terang</span>
-            </button>
-
             {% if user.is_authenticated %}
                 <a href="{% url 'profile:index' %}">Profil</a>
 
-                <a class="sb-mobile-logout" href="{% url 'profile:logout' %}">
-                    <i data-lucide="log-out"></i>
-                    Keluar
-                </a>
+                <form method="POST" action="{% url 'profile:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="sb-mobile-logout">
+                        <i data-lucide="log-out"></i>
+                        Keluar
+                    </button>
+                </form>
             {% else %}
                 <a class="sb-mobile-login-button"
                     href="{% url 'profile:login' %}">
@@ -115,7 +131,7 @@
     </div>
 </header>
 
-<nav class="sb-bottom-nav" aria-label="Navigasi mobile">
+<nav class="sb-bottom-nav dark:bg-[var(--color-background)] dark:border-[var(--color-border)] dark:[&_a]:text-[var(--color-text-primary)]" aria-label="Navigasi mobile">
     <a href="{% url 'home' %}">
         <i data-lucide="house"></i>
         <span>Beranda</span>
@@ -132,14 +148,14 @@
             <span>Keranjang</span>
         </a>
 
+        <a href="{% url 'order:seller_dashboard' %}">
+            <i data-lucide="store"></i>
+            <span>Toko</span>
+        </a>
+
         <a href="{% url 'order:index' %}">
             <i data-lucide="receipt-text"></i>
             <span>Pesanan</span>
-        </a>
-
-        <a href="{% url 'review:index' %}">
-            <i data-lucide="message-square-text"></i>
-            <span>Ulasan</span>
         </a>
 
         <a href="{% url 'profile:index' %}">
