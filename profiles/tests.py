@@ -8,7 +8,8 @@ from rest_framework.test import APITestCase
 from .models import Profile, Favorite
 from .forms import ProfileForm, RegisterForm
 from product.models import Product
-
+from unittest.mock import patch
+from django.db.models.deletion import ProtectedError
 
 class ProfileFormTest(TestCase):
     def setUp(self):
@@ -687,3 +688,28 @@ class FavoriteAPITests(APITestCase):
         self.client.force_authenticate(self.user)
         res = self.client.post("/api/v1/profile/favorites/999999/")
         self.assertEqual(res.status_code, 404)
+
+class DeleteAccountAPITests(APITestCase):
+    url = "/api/v1/profile/account/"
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="hapususer",
+            email="hapus@ui.ac.id",
+            password="TestPassword123!",
+        )
+
+    def test_requires_login(self):
+        self.assertEqual(self.client.delete(self.url).status_code, 401)
+
+    def test_delete_account_success(self):
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.delete(self.url).status_code, 204)
+        self.assertFalse(User.objects.filter(username="hapususer").exists())
+
+    def test_delete_account_with_orders_is_rejected(self):
+        self.client.force_authenticate(self.user)
+        with patch.object(User, "delete", side_effect=ProtectedError("dilindungi", set())):
+            res = self.client.delete(self.url)
+        self.assertEqual(res.status_code, 409)
+        self.assertTrue(User.objects.filter(username="hapususer").exists())
