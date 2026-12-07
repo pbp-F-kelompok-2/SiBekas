@@ -22,7 +22,7 @@ class ProfileFormTest(TestCase):
         return {
             "full_name": "Budi Santoso",
             "faculty": "Fasilkom",
-            "student_id": "123456789",
+            "student_id": "1234567890",
             "phone_number": "+628123456789",
             "address": "Depok, Jawa Barat",
             "bio": "",
@@ -75,11 +75,11 @@ class ProfileFormTest(TestCase):
 
     def test_student_id_is_stripped(self):
         data = self.get_valid_data()
-        data["student_id"] = " 123456789 "
+        data["student_id"] = " 1234567890 "
 
         form = ProfileForm(data=data)
         self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data["student_id"], "123456789")
+        self.assertEqual(form.cleaned_data["student_id"], "1234567890")
 
     def test_phone_number_must_have_8_to_15_digits(self):
         for phone in ["1234567", "1234567890123456"]:
@@ -279,7 +279,7 @@ class ProfileViewTest(TestCase):
             {
                 "full_name": "Budi Santoso",
                 "faculty": "Fasilkom",
-                "student_id": "123456789",
+                "student_id": "1234567890",
                 "phone_number": "+628123456789",
                 "address": "Depok, Jawa Barat",
                 "bio": "Mahasiswa UI",
@@ -303,7 +303,7 @@ class ProfileViewTest(TestCase):
             {
                 "full_name": "   ",
                 "faculty": "Fasilkom",
-                "student_id": "123456789",
+                "student_id": "1234567890",
                 "phone_number": "+628123456789",
                 "address": "Depok, Jawa Barat",
                 "bio": "",
@@ -650,11 +650,22 @@ class ProfileSecurityTest(TestCase):
         )
 
 
+
 class FavoriteAPITests(APITestCase):
     def setUp(self):
-        # Ganti dengan cara file ini biasanya membuat user dan produk:
-        self.user = ...
-        self.product = ...
+        self.user = User.objects.create_user(
+            username="favoriteuser",
+            email="favorite@ui.ac.id",
+            password="TestPassword123!",
+        )
+
+        self.product = Product.objects.create(
+            seller=self.user,
+            name="Buku Algoritma",
+            description="Buku algoritma bekas",
+            price=50000,
+        )
+
         self.url = f"/api/v1/profile/favorites/{self.product.id}/"
 
     def test_requires_login(self):

@@ -4,14 +4,15 @@ from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from django.shortcuts import get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from product.models import Product
 from product.serializers import ProductSerializer
 from .models import Profile, Favorite
-from .serializers import ProfileSerializer
+from .serializers import ProfileSerializer, RegisterSerializer
 from .forms import RegisterForm, ProfileForm
-
+from django.db import transaction
 
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
@@ -67,8 +68,9 @@ class RegisterAPIView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        token, _ = Token.objects.get_or_create(user=user)
+        with transaction.atomic():
+            user = serializer.save()
+            token, _ = Token.objects.get_or_create(user=user)
         return Response(
             {"token": token.key, "profile": ProfileSerializer(user.profile).data},
             status=status.HTTP_201_CREATED,
