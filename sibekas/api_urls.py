@@ -9,8 +9,22 @@ from cart import api_views as cart_api
 from order.api_views import MyOrderDetailAPI, MyOrderListAPI
 from order.checkout_api import checkout
 from product.api_views import CategoryListAPI, ProductDetailAPI, ProductListAPI
-from profiles.api_views import FavoriteListAPI, LoginAPI, LogoutAPI, MyProfileAPI, RegisterAPIView, FavoriteAPIView
-from review.api_views import ReviewListAPI
+from profiles.api_views import (
+    FavoriteListAPI,
+    LoginAPI,
+    LogoutAPI,
+    MyProfileAPI,
+    RegisterAPIView,
+    FavoriteAPIView,
+)
+
+from review.api_views import (
+    EligibleReviewListAPI,
+    ReviewCreateAPI,
+    ReviewDetailAPI,
+    ReviewListAPI,
+    ReviewSummaryAPI,
+)
 
 app_name = "api"
 
@@ -40,4 +54,8 @@ urlpatterns = [
     path("orders/checkout/", checkout, name="order-checkout"),
     path("orders/<uuid:pk>/", MyOrderDetailAPI.as_view(), name="order-detail"),
     path("reviews/", ReviewListAPI.as_view(), name="review-list"),
+    path("reviews/eligible/", EligibleReviewListAPI.as_view(), name="review-eligible"),
+    path("reviews/create/", ReviewCreateAPI.as_view(), name="review-create"),
+    path("reviews/<int:pk>/", ReviewDetailAPI.as_view(), name="review-detail"),
+    path("reviews/summary/", ReviewSummaryAPI.as_view(), name="review-summary"),
 ]
