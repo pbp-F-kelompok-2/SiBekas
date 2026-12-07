@@ -9,7 +9,7 @@ from cart import api_views as cart_api
 from order.api_views import MyOrderDetailAPI, MyOrderListAPI
 from order.checkout_api import checkout
 from product.api_views import CategoryListAPI, ProductDetailAPI, ProductListAPI
-from profiles.api_views import FavoriteListAPI, LoginAPI, LogoutAPI, MyProfileAPI, RegisterAPIView
+from profiles.api_views import FavoriteListAPI, LoginAPI, LogoutAPI, MyProfileAPI, RegisterAPIView, FavoriteAPIView
 from review.api_views import ReviewListAPI
 
 app_name = "api"
@@ -32,6 +32,7 @@ urlpatterns = [
     path("categories/", CategoryListAPI.as_view(), name="category-list"),
     path("profile/", MyProfileAPI.as_view(), name="profile"),
     path("profile/favorites/", FavoriteListAPI.as_view(), name="favorites"),
+    path("profile/favorites/<int:product_id>/", FavoriteAPIView.as_view(), name="api-favorite"),
     path("cart/", cart_api.cart_detail, name="cart"),
     path("cart/items/", cart_api.cart_item_add, name="cart-item-add"),
     path("cart/items/<int:item_id>/", cart_api.cart_item_detail, name="cart-item-detail"),

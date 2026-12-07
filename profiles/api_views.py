@@ -4,11 +4,11 @@ from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from product.models import Product
 from product.serializers import ProductSerializer
-from .models import Profile
+from .models import Profile, Favorite
 from .serializers import ProfileSerializer
 from .forms import RegisterForm, ProfileForm
 
@@ -73,3 +73,18 @@ class RegisterAPIView(APIView):
             {"token": token.key, "profile": ProfileSerializer(user.profile).data},
             status=status.HTTP_201_CREATED,
         )
+
+class FavoriteAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, product_id):
+        product = get_object_or_404(Product, pk=product_id)
+        _, created = Favorite.objects.get_or_create(user=request.user, product=product)
+        return Response(
+            {"product_id": product.id, "favorited": True},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+    def delete(self, request, product_id):
+        Favorite.objects.filter(user=request.user, product_id=product_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

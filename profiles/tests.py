@@ -649,3 +649,30 @@ class ProfileSecurityTest(TestCase):
             Order.objects.filter(pk=order.pk).exists()
         )
 
+
+class FavoriteAPITests(APITestCase):
+    def setUp(self):
+        # Ganti dengan cara file ini biasanya membuat user dan produk:
+        self.user = ...
+        self.product = ...
+        self.url = f"/api/v1/profile/favorites/{self.product.id}/"
+
+    def test_requires_login(self):
+        self.assertEqual(self.client.post(self.url).status_code, 401)
+
+    def test_add_favorite_is_idempotent(self):
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.post(self.url).status_code, 201)
+        self.assertEqual(self.client.post(self.url).status_code, 200)
+        self.assertEqual(self.user.favorites.count(), 1)
+
+    def test_remove_favorite(self):
+        self.client.force_authenticate(self.user)
+        self.client.post(self.url)
+        self.assertEqual(self.client.delete(self.url).status_code, 204)
+        self.assertEqual(self.user.favorites.count(), 0)
+
+    def test_unknown_product_returns_404(self):
+        self.client.force_authenticate(self.user)
+        res = self.client.post("/api/v1/profile/favorites/999999/")
+        self.assertEqual(res.status_code, 404)
