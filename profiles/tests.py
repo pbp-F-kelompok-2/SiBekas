@@ -4,7 +4,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from order.models import Order
 import uuid
-
+from rest_framework.test import APITestCase
 from .models import Profile, Favorite
 from .forms import ProfileForm, RegisterForm
 from product.models import Product
