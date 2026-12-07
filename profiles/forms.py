@@ -75,6 +75,11 @@ class ProfileForm(forms.ModelForm):
     def clean_student_id(self):
         student_id = self.cleaned_data["student_id"].strip()
 
+        angkanpm = [digit for digit in student_id if student_id.isdigit()]
+
+        if len(angkanpm) != 10:
+            raise forms.ValidationError("NPM harus memiliki tepat 10 digit")
+        
         if not student_id.isdigit():
             raise forms.ValidationError("NPM hanya boleh berisi angka.")
 

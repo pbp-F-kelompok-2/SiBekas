@@ -4,12 +4,15 @@ from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+from django.shortcuts import get_object_or_404
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from product.models import Product
 from product.serializers import ProductSerializer
-from .models import Profile
-from .serializers import ProfileSerializer
-
+from .models import Profile, Favorite
+from .serializers import ProfileSerializer, RegisterSerializer
+from .forms import RegisterForm, ProfileForm
+from django.db import transaction
 
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
@@ -55,3 +58,35 @@ class FavoriteListAPI(generics.ListAPIView):
         return Product.objects.filter(favorited_by__user=self.request.user).select_related(
             "seller", "category"
         ).prefetch_related("images").order_by("-favorited_by__created_at", "-pk")
+
+
+class RegisterAPIView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    # Kalau login memakai throttle, pasang yang sama di sini.
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            user = serializer.save()
+            token, _ = Token.objects.get_or_create(user=user)
+        return Response(
+            {"token": token.key, "profile": ProfileSerializer(user.profile).data},
+            status=status.HTTP_201_CREATED,
+        )
+
+class FavoriteAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, product_id):
+        product = get_object_or_404(Product, pk=product_id)
+        _, created = Favorite.objects.get_or_create(user=request.user, product=product)
+        return Response(
+            {"product_id": product.id, "favorited": True},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+    def delete(self, request, product_id):
+        Favorite.objects.filter(user=request.user, product_id=product_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
