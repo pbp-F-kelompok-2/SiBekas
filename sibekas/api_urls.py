@@ -6,8 +6,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from cart import api_views as cart_api
-from order.api_views import MyOrderDetailAPI, MyOrderListAPI
-from order.checkout_api import checkout
+from order.api_views import MyOrderActionAPI, MyOrderDetailAPI, MyOrderListAPI, SellerDashboardAPI
+from order.checkout_api import checkout, checkout_preview
 from product.api_views import CategoryListAPI, ProductDetailAPI, ProductListAPI
 from profiles.api_views import (
     FavoriteListAPI,
@@ -52,7 +52,10 @@ urlpatterns = [
     path("cart/items/<int:item_id>/", cart_api.cart_item_detail, name="cart-item-detail"),
     path("orders/", MyOrderListAPI.as_view(), name="order-list"),
     path("orders/checkout/", checkout, name="order-checkout"),
+    path("orders/checkout/preview/", checkout_preview, name="order-checkout-preview"),
+    path("orders/seller-dashboard/", SellerDashboardAPI.as_view(), name="order-seller-dashboard"),
     path("orders/<uuid:pk>/", MyOrderDetailAPI.as_view(), name="order-detail"),
+    path("orders/<uuid:pk>/actions/", MyOrderActionAPI.as_view(), name="order-action"),
     path("reviews/", ReviewListAPI.as_view(), name="review-list"),
     path("reviews/eligible/", EligibleReviewListAPI.as_view(), name="review-eligible"),
     path("reviews/create/", ReviewCreateAPI.as_view(), name="review-create"),

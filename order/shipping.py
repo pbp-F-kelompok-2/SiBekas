@@ -106,7 +106,7 @@ def search_destinations(query=""):
     return filtered or DEFAULT_LOCATIONS
 
 
-def get_shipping_quotes(destination_postal_code, weight_grams=1000):
+def get_shipping_quotes(destination_postal_code, weight_grams=1000, *, allow_estimates=True):
     destination = str(destination_postal_code or "").strip()
     if not destination or not destination.isdigit():
         return []
@@ -176,4 +176,4 @@ def get_shipping_quotes(destination_postal_code, weight_grams=1000):
         logger.warning("Gagal memanggil API rates AgenWebsite: %s", exc)
 
     # Fallback quotes
-    return DEFAULT_QUOTES
+    return DEFAULT_QUOTES if allow_estimates else []
