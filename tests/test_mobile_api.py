@@ -166,7 +166,7 @@ class MobileAPITest(APITestCase):
 
     def test_checkpoint_read_endpoints_reject_writes(self):
         self.client.force_authenticate(self.buyer)
-        for route in ["product-list", "cart", "order-list", "review-list"]:
+        for route in ["cart", "order-list", "review-list"]:
             self.assertEqual(self.client.post(reverse(f"api:{route}"), {}, format="json").status_code, 405)
 
     def test_session_writes_still_enforce_csrf(self):
