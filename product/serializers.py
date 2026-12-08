@@ -27,6 +27,18 @@ class ProductSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class ProductWriteSerializer(serializers.ModelSerializer):
+    """Input dari form mobile (tambah/edit barang). Seller diisi dari user login."""
+    category = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all(), allow_null=True, required=False
+    )
+
+    class Meta:
+        model = Product
+        fields = ["name", "description", "price", "stock", "condition",
+                  "brand", "weight_grams", "thumbnail", "category"]
+
+
 class ProductFilterSerializer(serializers.Serializer):
     q = serializers.CharField(required=False, allow_blank=True, max_length=200)
     category = serializers.SlugField(required=False)
