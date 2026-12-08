@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!modal) return;
 
         modal.classList.add("is-open");
-        document.body.style.overflow = "hidden";
+        document.body.style.overflow = "hidden"; // CEGAH BELAKANGNYA IKUT KE SCROLL
     }
 
     function closeModal() {

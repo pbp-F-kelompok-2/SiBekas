@@ -32,22 +32,23 @@ def register(request):
 
 def login_view(request):
     if request.method == "POST":
-        email = request.POST.get("email")
-        password = request.POST.get("password")
+        email = request.POST.get("email") # dari name="email"
+        password = request.POST.get("password") # dari name = "password"
 
-        user = User.objects.filter(email__iexact=email).first()
+        user = User.objects.filter(email__iexact=email).first() #cari user based on email
 
 
         if user is not None:
             user = authenticate(
                 request,
                 username=user.username,
-                password=password,
+                password=password, #verif password usernya
             )
 
         if user is not None:
             login(request, user)
             next_url = request.POST.get("next") or request.GET.get("next", "")
+            # menjaga keamanan
             if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                 return redirect(next_url)
             return redirect("profile:index")
@@ -58,6 +59,7 @@ def login_view(request):
             {"error": "Email atau password salah."},
         )
 
+    # GET
     return render(request, "profiles/login.html")
 
 @login_required

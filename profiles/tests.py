@@ -4,7 +4,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from order.models import Order
 import uuid
-
+from rest_framework.test import APITestCase
 from .models import Profile, Favorite
 from .forms import ProfileForm, RegisterForm
 from product.models import Product
@@ -22,7 +22,7 @@ class ProfileFormTest(TestCase):
         return {
             "full_name": "Budi Santoso",
             "faculty": "Fasilkom",
-            "student_id": "123456789",
+            "student_id": "1234567890",
             "phone_number": "+628123456789",
             "address": "Depok, Jawa Barat",
             "bio": "",
@@ -75,11 +75,11 @@ class ProfileFormTest(TestCase):
 
     def test_student_id_is_stripped(self):
         data = self.get_valid_data()
-        data["student_id"] = " 123456789 "
+        data["student_id"] = " 1234567890 "
 
         form = ProfileForm(data=data)
         self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.cleaned_data["student_id"], "123456789")
+        self.assertEqual(form.cleaned_data["student_id"], "1234567890")
 
     def test_phone_number_must_have_8_to_15_digits(self):
         for phone in ["1234567", "1234567890123456"]:
@@ -279,7 +279,7 @@ class ProfileViewTest(TestCase):
             {
                 "full_name": "Budi Santoso",
                 "faculty": "Fasilkom",
-                "student_id": "123456789",
+                "student_id": "1234567890",
                 "phone_number": "+628123456789",
                 "address": "Depok, Jawa Barat",
                 "bio": "Mahasiswa UI",
@@ -303,7 +303,7 @@ class ProfileViewTest(TestCase):
             {
                 "full_name": "   ",
                 "faculty": "Fasilkom",
-                "student_id": "123456789",
+                "student_id": "1234567890",
                 "phone_number": "+628123456789",
                 "address": "Depok, Jawa Barat",
                 "bio": "",
@@ -649,3 +649,41 @@ class ProfileSecurityTest(TestCase):
             Order.objects.filter(pk=order.pk).exists()
         )
 
+
+
+class FavoriteAPITests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="favoriteuser",
+            email="favorite@ui.ac.id",
+            password="TestPassword123!",
+        )
+
+        self.product = Product.objects.create(
+            seller=self.user,
+            name="Buku Algoritma",
+            description="Buku algoritma bekas",
+            price=50000,
+        )
+
+        self.url = f"/api/v1/profile/favorites/{self.product.id}/"
+
+    def test_requires_login(self):
+        self.assertEqual(self.client.post(self.url).status_code, 401)
+
+    def test_add_favorite_is_idempotent(self):
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.post(self.url).status_code, 201)
+        self.assertEqual(self.client.post(self.url).status_code, 200)
+        self.assertEqual(self.user.favorites.count(), 1)
+
+    def test_remove_favorite(self):
+        self.client.force_authenticate(self.user)
+        self.client.post(self.url)
+        self.assertEqual(self.client.delete(self.url).status_code, 204)
+        self.assertEqual(self.user.favorites.count(), 0)
+
+    def test_unknown_product_returns_404(self):
+        self.client.force_authenticate(self.user)
+        res = self.client.post("/api/v1/profile/favorites/999999/")
+        self.assertEqual(res.status_code, 404)
