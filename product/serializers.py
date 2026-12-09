@@ -45,7 +45,11 @@ class ProductFilterSerializer(serializers.Serializer):
     condition = serializers.ChoiceField(choices=Product.CONDITION_CHOICES, required=False)
     min_price = serializers.IntegerField(min_value=0, required=False)
     max_price = serializers.IntegerField(min_value=0, required=False)
-
+    sort = serializers.ChoiceField(
+        choices = ["price_asc", "price_desc", "cheap", "expensive"],
+        required = False,
+    )
+    date = serializers.ChoiceField(choices=["newest", "oldest"], required = False)
     def validate(self, attrs):
         if attrs.get("min_price", 0) > attrs.get("max_price", float("inf")):
             raise serializers.ValidationError("Harga minimum melebihi harga maksimum.")

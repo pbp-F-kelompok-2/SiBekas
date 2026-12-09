@@ -49,9 +49,19 @@ class ProductListAPI(ProductWriteMixin, generics.ListCreateAPIView):
             products = products.filter(Q(name__icontains=values["q"]) | Q(description__icontains=values["q"]))
         for parameter, field in [("category", "category__slug"), ("condition", "condition"),
                                  ("min_price", "price__gte"), ("max_price", "price__lte")]:
-            if parameter in values:
+            val = values.get(parameter)
+            if parameter in values and val is not None and val != "": 
                 products = products.filter(**{field: values[parameter]})
-        return products.order_by("-created_at", "-pk")
+        ordering = []
+        sort = values.get("sort")
+        if sort in ("price_asc", "cheap"):
+            ordering.append("price")
+        elif sort in ("price_desc", "expensive"):
+            ordering.append("-price")
+        oldest = values.get("date") == "oldest"
+        ordering.append("created_at" if oldest else "-created_at")
+        ordering.append("pk" if oldest else "-pk")
+        return products.order_by(*ordering)
 
 
 class ProductDetailAPI(ProductWriteMixin, generics.RetrieveUpdateDestroyAPIView):
