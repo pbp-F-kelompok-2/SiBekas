@@ -713,3 +713,16 @@ class DeleteAccountAPITests(APITestCase):
             res = self.client.delete(self.url)
         self.assertEqual(res.status_code, 409)
         self.assertTrue(User.objects.filter(username="hapususer").exists())
+
+class ProfileStatsAPITests(APITestCase):
+    def test_profile_includes_counts(self):
+        user = User.objects.create_user(
+            username="statuser", email="stat@ui.ac.id", password="TestPassword123!"
+        )
+        Product.objects.create(seller=user, name="Buku", description="Bekas", price=10000)
+        self.client.force_authenticate(user)
+        res = self.client.get("/api/v1/profile/")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data["total_listings"], 1)
+        self.assertEqual(res.data["total_orders"], 0)
+        self.assertEqual(res.data["total_reviews"], 0)
