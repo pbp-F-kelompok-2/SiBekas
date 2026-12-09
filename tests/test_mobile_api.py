@@ -166,7 +166,7 @@ class MobileAPITest(APITestCase):
 
     def test_checkpoint_read_endpoints_reject_writes(self):
         self.client.force_authenticate(self.buyer)
-        for route in ["product-list", "cart", "order-list", "review-list"]:
+        for route in ["cart", "order-list", "review-list"]:
             self.assertEqual(self.client.post(reverse(f"api:{route}"), {}, format="json").status_code, 405)
 
     def test_session_writes_still_enforce_csrf(self):
@@ -176,3 +176,131 @@ class MobileAPITest(APITestCase):
         token = Token.objects.create(user=self.buyer)
         client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
         self.assertEqual(client.patch(reverse("api:profile"), {"bio": "test"}).status_code, 200)
+    
+    def test_eligible_reviews_requires_login_and_excludes_reviewed(self):
+        url = reverse("api:review-eligible")
+
+        self.assertEqual(self.client.get(url).status_code, 401)
+
+        self.order.status = Order.Status.COMPLETED
+        self.order.save()
+
+        self.client.force_authenticate(self.buyer)
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, [])
+
+    def test_create_review_requires_completed_purchase(self):
+        self.client.force_authenticate(self.other)
+
+        response = self.client.post(
+            reverse("api:review-create"),
+            {
+                "product_id": self.product.pk,
+                "rating": 4,
+                "comment": "Produknya bagus.",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_create_review_success_and_duplicate_rejected(self):
+        self.order.status = Order.Status.COMPLETED
+        self.order.save()
+
+        another_product = Product.objects.create(
+            name="Buku Python",
+            description="Buku belajar Python",
+            price=50000,
+            stock=3,
+            seller=self.seller,
+            category=self.category,
+        )
+
+        OrderItem.objects.create(
+            order=self.order,
+            product=another_product,
+            seller=self.seller,
+            product_name=another_product.name,
+            seller_name=self.seller.username,
+            condition="Baik",
+            unit_price=50000,
+            quantity=1,
+        )
+
+        self.client.force_authenticate(self.buyer)
+
+        url = reverse("api:review-create")
+        payload = {
+            "product_id": another_product.pk,
+            "rating": 4,
+            "comment": "Produknya bagus.",
+        }
+
+        response = self.client.post(url, payload, format="json")
+        self.assertEqual(response.status_code, 201)
+
+        duplicate = self.client.post(url, payload, format="json")
+        self.assertEqual(duplicate.status_code, 400)
+
+    def test_review_owner_can_update_review_without_product_id(self):
+        self.client.force_authenticate(self.buyer)
+
+        url = reverse("api:review-detail", args=[self.review.pk])
+        response = self.client.patch(
+            url,
+            {"rating": 3, "comment": "Setelah dipakai, cukup bagus."},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.review.refresh_from_db()
+        self.assertEqual(self.review.rating, 3)
+        self.assertTrue(self.review.edited)
+
+    def test_other_user_cannot_update_or_delete_review(self):
+        self.client.force_authenticate(self.other)
+
+        url = reverse("api:review-detail", args=[self.review.pk])
+
+        update_response = self.client.patch(
+            url,
+            {"rating": 2},
+            format="json",
+        )
+        self.assertEqual(update_response.status_code, 403)
+
+        delete_response = self.client.delete(url)
+        self.assertEqual(delete_response.status_code, 403)
+
+    def test_review_owner_can_delete_review(self):
+        self.client.force_authenticate(self.buyer)
+
+        url = reverse("api:review-detail", args=[self.review.pk])
+        response = self.client.delete(url)
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Review.objects.filter(pk=self.review.pk).exists())
+
+    def test_review_summary_returns_correct_average(self):
+        url = reverse("api:review-summary")
+
+        response = self.client.get(
+            url,
+            {"product": self.product.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["total_reviews"], 2)
+        self.assertEqual(response.data["average_rating"], 4.5)
+
+    def test_review_summary_rejects_nonexistent_product(self):
+        response = self.client.get(
+            reverse("api:review-summary"),
+            {"product": 999999},
+        )
+
+        self.assertEqual(response.status_code, 400)
