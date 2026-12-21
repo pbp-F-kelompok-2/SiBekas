@@ -189,8 +189,9 @@ class MobileAPITest(APITestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data, [])
-
+        self.assertEqual(response.data["results"], [])
+        self.assertIsNone(response.data["next"])
+        
     def test_create_review_requires_completed_purchase(self):
         self.client.force_authenticate(self.other)
 

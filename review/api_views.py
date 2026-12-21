@@ -60,7 +60,10 @@ class EligibleReviewListAPI(generics.ListAPIView):
             for product in products
         ]
 
-        return Response(data)
+        return Response({
+            "results": data,
+            "next": None,
+        })
 
 
 class ReviewCreateAPI(generics.CreateAPIView):
