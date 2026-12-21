@@ -8,11 +8,24 @@ class ProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source="user.username", read_only=True)
     email = serializers.EmailField(source="user.email", read_only=True)
     is_staff = serializers.BooleanField(source="user.is_staff", read_only=True)
+    total_orders = serializers.SerializerMethodField()
+    total_listings = serializers.SerializerMethodField()
+    total_reviews = serializers.SerializerMethodField()
 
     class Meta:
         model = Profile
         fields = ["username", "email", "is_staff", "full_name", "faculty", "student_id",
-                  "phone_number", "address", "bio"]
+                  "phone_number", "address", "bio",
+                  "total_orders", "total_listings", "total_reviews"]
+
+    def get_total_orders(self, obj):
+        return obj.user.orders.count()
+
+    def get_total_listings(self, obj):
+        return obj.user.products.count()
+
+    def get_total_reviews(self, obj):
+        return obj.user.reviews.count()
 
     def validate(self, attrs):
         # Reuse the existing website rules, including partial profile updates.

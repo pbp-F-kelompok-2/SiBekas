@@ -13,6 +13,7 @@ from .models import Profile, Favorite
 from .serializers import ProfileSerializer, RegisterSerializer
 from .forms import RegisterForm, ProfileForm
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 
 class LoginSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
@@ -89,4 +90,17 @@ class FavoriteAPIView(APIView):
 
     def delete(self, request, product_id):
         Favorite.objects.filter(user=request.user, product_id=product_id).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+class DeleteAccountAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request):
+        try:
+            request.user.delete()
+        except ProtectedError:
+            return Response(
+                {"detail": "Akun memiliki riwayat pesanan dan belum dapat dihapus. Riwayat transaksi tetap disimpan."},
+                status=status.HTTP_409_CONFLICT,
+            )
         return Response(status=status.HTTP_204_NO_CONTENT)
